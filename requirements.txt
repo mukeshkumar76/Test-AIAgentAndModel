@@ -1,4 +1,8 @@
 openai>=1.40.0
 python-dotenv>=1.0.1
 pydantic>=2.7.0
+pyyaml>=6.0
 
+# Optional, only for specific auth modes:
+# azure-identity>=1.17     # AZURE_OPENAI_AUTH=entra (Microsoft Entra ID)
+# oci-genai-auth           # OCI_GENAI_AUTH=session|user_principal|instance_principal|resource_principal

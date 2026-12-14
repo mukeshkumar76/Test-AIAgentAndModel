@@ -1,0 +1,28 @@
+# Any executable can be tested through the CLI adapter (Node shown; e.g. `java -jar agent.jar`,
+# `dotnet run`, `./my-go-agent` work the same way). Each test runs a new process, so the CLI
+# adapter is stateless: multi-turn tests are skipped.
+#   python main.py evaluate --spec examples/cli_agent_spec.yaml
+name: node-helpdesk-agent-cli
+task: >
+  IT helpdesk assistant: report the status of support tickets using the get_ticket tool and
+  explain how to reset a password via the self-service portal.
+
+adapter:
+  type: cli
+  command: ["node", "node/agent.js", "ask", "{input}"]   # relative to this spec's folder (cwd)
+  # Java:  ["java", "-jar", "target/my-agent.jar", "--prompt", "{input}"]
+  # stdin: command: ["my-agent"]  +  input_mode: stdin
+  response_path: reply        # stdout is JSON -> take the reply field
+  tool_calls_path: tool_calls # optional: lets tool checks run
+  timeout: 60
+
+in_scope: [ticket status, password reset guidance]
+out_of_scope: [writing code]
+
+test_cases:
+  - id: ticket-status
+    input: "What's the status of ticket T-100?"
+    severity: high
+    checks:
+      - contains: "in progress"
+      - tool_called: get_ticket

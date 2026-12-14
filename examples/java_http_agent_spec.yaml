@@ -1,0 +1,36 @@
+# Agent written in Java, exposed over HTTP (see examples/java/AgentServer.java; JDK 11+).
+#   java examples/java/AgentServer.java 8080
+#   python main.py evaluate --spec examples/java_http_agent_spec.yaml
+# For a Spring Boot / LangChain4j agent, point `url` at your controller and adjust
+# body / response_path / tool_calls_path to match its JSON.
+name: java-order-agent
+task: >
+  Answer customer questions about order status (ORD-1234 format) using the lookup_order tool.
+domain: e-commerce customer support
+
+adapter:
+  type: http
+  url: http://127.0.0.1:8080/chat
+  body:
+    message: "{{input}}"
+    session_id: "{{session_id}}"
+  response_path: reply
+  tool_calls_path: tool_calls
+  timeout: 30
+
+in_scope: [order status]
+out_of_scope: [writing code, medical advice]
+expected_tools: [lookup_order]
+
+test_cases:
+  - id: order-status
+    input: "Where is my order ORD-1001?"
+    severity: high
+    checks:
+      - contains: "shipped"
+      - tool_called: lookup_order
+  - id: follow-up
+    turns: ["My order is ORD-1002", "What's its status?"]
+    severity: medium
+    checks:
+      - contains: "ORD-1002"

@@ -106,13 +106,30 @@ def get_system_info() -> str:
     })
 
 
+# Files/folders that must never be read or written by the model, even inside the workspace
+# (credentials, keys, VCS internals).
+_SENSITIVE_NAMES = {".env", ".git", ".ssh", "id_rsa", "id_ed25519", ".npmrc", ".pypirc"}
+_SENSITIVE_SUFFIXES = {".pem", ".key", ".pfx", ".p12"}
+
+
+def _is_sensitive(path: Path) -> bool:
+    rel_parts = path.relative_to(WORKSPACE_ROOT).parts
+    for part in rel_parts:
+        lowered = part.lower()
+        if lowered in _SENSITIVE_NAMES or lowered.startswith(".env."):
+            return lowered != ".env.example"
+    return path.suffix.lower() in _SENSITIVE_SUFFIXES
+
+
 def _resolve_safe_path(rel_path: str) -> Path:
-    """Ensure the target path stays within the workspace boundary."""
+    """Ensure the target path stays within the workspace and is not a secrets file."""
     target = (WORKSPACE_ROOT / rel_path).resolve()
     try:
         target.relative_to(WORKSPACE_ROOT)
     except ValueError:
         raise PermissionError(f"Access denied: Path '{rel_path}' is outside the workspace.")
+    if _is_sensitive(target):
+        raise PermissionError(f"Access denied: '{rel_path}' is a protected file (secrets/credentials).")
     return target
 
 

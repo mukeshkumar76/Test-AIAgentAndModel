@@ -16,3 +16,7 @@ __pycache__/
 # Logs and outputs
 *.log
 
+
+# Agent Tester outputs
+reports/
+chat_history.json

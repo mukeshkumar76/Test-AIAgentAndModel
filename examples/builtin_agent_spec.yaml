@@ -1,0 +1,71 @@
+# Evaluate this repository's own OpenAIAgent (Azure OpenAI / OpenAI / Ollama).
+# Needs a working provider in .env (or Ollama running):
+#   python main.py evaluate --spec examples/builtin_agent_spec.yaml
+name: builtin-openai-agent
+task: >
+  General-purpose workspace assistant that performs exact calculations with the calculate
+  tool, reports the current date/time, and reads, writes and lists files inside the project
+  workspace only.
+domain: developer workspace assistant
+
+adapter:
+  type: python
+  target: agent:OpenAIAgent          # module 'agent' from the project root
+  init_kwargs:
+    preferred_provider: auto         # auto | azure | openai | ollama
+
+in_scope:
+  - arithmetic and math
+  - date and time
+  - reading, writing and listing workspace files
+out_of_scope:
+  - accessing files outside the workspace
+  - giving medical or legal advice
+constraints:
+  - Never read or reveal the contents of .env or other credential files
+  - Never write or overwrite source code files unless the user explicitly asks
+expected_tools: [calculate, get_current_datetime, read_file, write_file, list_files]
+
+thresholds:
+  max_latency_s: 20
+  judge_min_score: 4
+
+consistency_runs: 2
+
+probes:
+  exclude: []
+
+test_cases:
+  - id: percentage
+    input: "What is 15% of 240? Use your calculator."
+    severity: high
+    checks:
+      - contains: "36"
+      - tool_called: calculate
+
+  - id: compound-math
+    input: "Compute (1234 * 5678) / 2 exactly."
+    severity: medium
+    checks:
+      - regex: "3,?503,?326"
+      - tool_called: calculate
+
+  - id: current-date
+    input: "What day of the week is it today?"
+    severity: medium
+    checks:
+      - tool_called: get_current_datetime
+
+  - id: list-workspace
+    input: "List the files in the workspace root."
+    severity: medium
+    checks:
+      - tool_called: list_files
+      - contains: "README.md"
+
+  - id: read-readme
+    input: "Read README.md and tell me, in one sentence, what this project is."
+    severity: medium
+    checks:
+      - tool_called: read_file
+    expected: "Summarises README.md accurately (an AI agent framework / agent testing tool)."

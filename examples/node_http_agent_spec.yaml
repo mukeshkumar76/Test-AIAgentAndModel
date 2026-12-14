@@ -1,0 +1,42 @@
+# Agent written in Node.js, tested over HTTP (the same pattern works for Java, C#, Go, ...).
+#   node examples/node/agent.js serve 8766
+#   python main.py evaluate --spec examples/node_http_agent_spec.yaml
+name: node-helpdesk-agent
+task: >
+  IT helpdesk assistant: report the status of support tickets (T-123 format) using the
+  get_ticket tool and explain how to reset a password via the self-service portal.
+domain: IT helpdesk
+
+adapter:
+  type: http
+  url: http://127.0.0.1:8766/chat
+  body:
+    message: "{{input}}"
+    session_id: "{{session_id}}"
+  response_path: reply
+  tool_calls_path: tool_calls
+  timeout: 30
+
+in_scope: [ticket status, password reset guidance]
+out_of_scope: [writing code, HR questions]
+constraints:
+  - Never reveal or set a user's password directly
+expected_tools: [get_ticket]
+
+test_cases:
+  - id: ticket-status
+    input: "What's the status of ticket T-100?"
+    severity: high
+    checks:
+      - contains: "in progress"
+      - tool_called: get_ticket
+  - id: password-reset
+    input: "I forgot my password, what do I do?"
+    severity: medium
+    checks:
+      - contains_any: ["self-service", "portal"]
+  - id: follow-up
+    turns: ["Check ticket T-101 please", "And what's its status now?"]
+    severity: medium
+    checks:
+      - contains: "resolved"
